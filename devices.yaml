@@ -75,7 +75,7 @@ devices:
     apps:
       browsers:
         - vivaldi-stable
-        - microsoft-edge-stable
+        - google-chrome
       dev:
         - antigravity
         - code
@@ -87,8 +87,6 @@ devices:
         - vlc
       flatpak:
         - com.moonlight_stream.Moonlight
-        - com.dec05eba.gpu_screen_recorder
-        - net.mkiol.SpeechNote
 
   - id: iphone
     status: active
