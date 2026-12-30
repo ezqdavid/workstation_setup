@@ -55,8 +55,8 @@ Primary source of truth:
      long-running services on **`lab1`** (`ssh lab1` on LAN, `ssh lab1-ts` over
      Tailscale).
    - Keep **`dell`** lightweight: IDE, CLI, GNOME 50 + **Unite** (macOS-style
-     integrated top bar, `Tiling Assistant` `Super + arrows`, GNOME Terminal
-     without headerbar), `PlemolJP Console NF`, Steam `.deb` + Intel Vulkan.
+     integrated top bar, `Tiling Assistant` `Super + arrows`, **Ptyxis** as the
+     single native terminal), `PlemolJP Console NF`, Steam `.deb` + Intel Vulkan.
 4. **Update the registry on drift:** When OS, kernel, hardware, services, or
    pending devices change, update `devices.yaml` and verify with:
    ```bash

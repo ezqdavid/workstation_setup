@@ -66,9 +66,16 @@ gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 gsettings set org.gnome.desktop.interface monospace-font-name 'PlemolJP Console NF 11'
 
-# Clean GNOME Terminal (no headerbar, no menubar)
-gsettings set org.gnome.Terminal.Legacy.Settings headerbar false || true
-gsettings set org.gnome.Terminal.Legacy.Settings default-show-menubar false || true
+# Default terminal: Ptyxis (native Ubuntu 26.04 / GNOME 50 terminal)
+if gsettings list-schemas | grep -qx "org.gnome.Ptyxis"; then
+  gsettings set org.gnome.Ptyxis interface-style 'dark'
+  gsettings set org.gnome.Ptyxis use-system-font true
+  gsettings set org.gnome.Ptyxis font-name 'PlemolJP Console NF 11'
+  gsettings set org.gnome.Ptyxis audible-bell false
+  gsettings set org.gnome.Ptyxis restore-session true
+  mkdir -p "${HOME}/.config"
+  printf '%s\n' "org.gnome.Ptyxis.desktop" > "${HOME}/.config/xdg-terminals.list"
+fi
 
 # Unite: always hide titlebars and integrate window buttons/title into top bar
 UNITE_SCHEMA="${HOME}/.local/share/gnome-shell/extensions/unite@hardpixel.eu/schemas"

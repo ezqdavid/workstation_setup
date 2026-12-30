@@ -67,9 +67,27 @@ devices:
     services:
       - antigravity
       - agy-cli
+      - ptyxis
       - gnome-unite-v86
       - steam
       - tailscale
+    apps:
+      browsers:
+        - vivaldi-stable
+        - microsoft-edge-stable
+      dev:
+        - antigravity
+        - code
+        - gh
+        - google-cloud-cli
+        - ptyxis
+      gaming_media:
+        - steam-launcher
+        - vlc
+      flatpak:
+        - com.moonlight_stream.Moonlight
+        - com.dec05eba.gpu_screen_recorder
+        - net.mkiol.SpeechNote
 
   - id: iphone
     status: active
