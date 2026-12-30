@@ -53,7 +53,9 @@ Primary source of truth:
 3. **Route workloads to the right machine:**
    - Run heavy **Docker**, **GPU/CUDA**, **ML**, **n8n**, **ChromaDB**, or
      long-running services on **`lab1`** (`ssh lab1` on LAN, `ssh lab1-ts` over
-     Tailscale).
+     Tailscale). **Sunshine** (`NVENC/HEVC/AV1`) runs on `lab1` for **Moonlight**
+     streaming from `dell` (`192.168.1.7:47989` LAN / `100.97.238.5:47989` Tailscale)
+     with GNOME `idle-delay=0` and `lock-enabled=false`.
    - Keep **`dell`** lightweight: IDE, CLI, GNOME 50 + **Unite** (macOS-style
      integrated top bar, `Tiling Assistant` `Super + arrows`, **Ptyxis** as the
      single native terminal), `PlemolJP Console NF`, Steam `.deb` + Intel Vulkan.

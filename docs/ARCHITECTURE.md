@@ -38,6 +38,7 @@ flowchart LR
 - **`devices.yaml`** no contiene correos electrónicos, contraseñas, tokens ni llaves privadas (compatible con `gitleaks`).
 - **`pc-trabajo`** permanece completamente fuera de la tailnet personal y nunca recibe llaves SSH ni secretos personales.
 - El acceso remoto hacia **`lab1`** funciona por LAN (`ssh lab1`) y por Tailscale (`ssh lab1-ts`).
+- Streaming gráfico **`lab1` (Sunshine NVENC/HEVC/AV1)** ↔ **`dell` (Moonlight Flatpak)** disponible por LAN (`192.168.1.7:47989`) y Tailscale (`100.97.238.5:47989`). En `lab1` se mantiene `idle-delay = 0` y `lock-enabled = false` para evitar cortes de captura DRM KMS.
 
 ## Contexto Compartido para Agentes IA
 - La skill [workstation-context](../skills/workstation-context/SKILL.md) se enlaza en `~/.agents/skills/workstation-context` mediante `modules/antigravity.sh`.

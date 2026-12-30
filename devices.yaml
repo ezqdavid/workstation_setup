@@ -35,6 +35,7 @@ devices:
       - nvidia-gpu
       - antigravity
       - steam
+      - sunshine
       - tailscale
     docker_workloads:
       - n8n

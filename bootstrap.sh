@@ -51,6 +51,7 @@ INSTALL_TAILSCALE="${INSTALL_TAILSCALE:-1}"
 INSTALL_ANTIGRAVITY="${INSTALL_ANTIGRAVITY:-1}"
 INSTALL_DESKTOP_GNOME="${INSTALL_DESKTOP_GNOME:-0}"
 INSTALL_GAMING="${INSTALL_GAMING:-0}"
+INSTALL_SUNSHINE="${INSTALL_SUNSHINE:-0}"
 
 log() { printf "\n\033[1;34m==>\033[0m %s\n" "$*"; }
 run_module() { log "Running module: $1"; bash "modules/$1.sh"; }
@@ -79,6 +80,7 @@ mkdir -p "$DEV_ROOT"/{repos,sandbox,notes,scripts,tmp}
 [[ "$INSTALL_ANTIGRAVITY" == "1" ]]   && run_module antigravity
 [[ "$INSTALL_DESKTOP_GNOME" == "1" ]] && run_module desktop_gnome
 [[ "$INSTALL_GAMING" == "1" ]]        && run_module gaming
+[[ "$INSTALL_SUNSHINE" == "1" ]]      && run_module sunshine
 
 log "Bootstrap complete."
 echo "Next:"

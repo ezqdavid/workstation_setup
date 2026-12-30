@@ -147,6 +147,24 @@ if [[ "${PROFILE}" == "lab1" ]]; then
   else
     fail "nvidia-smi missing on lab1"
   fi
+  if has sunshine; then
+    ok "sunshine present: $(command -v sunshine)"
+    if systemctl --user is-active app-dev.lizardbyte.app.Sunshine.service >/dev/null 2>&1; then
+      ok "Sunshine user service ACTIVE"
+    else
+      warn "Sunshine user service not ACTIVE"
+    fi
+  else
+    warn "sunshine missing (run sunshine module)"
+  fi
+  if has gsettings; then
+    IDLE_DELAY="$(gsettings get org.gnome.desktop.session idle-delay 2>/dev/null || echo '')"
+    if [[ "${IDLE_DELAY}" == "uint32 0" ]]; then
+      ok "GNOME idle-delay disabled (DRM KMS capture safe)"
+    else
+      warn "GNOME idle-delay is '${IDLE_DELAY}' (recommend 0 for Sunshine)"
+    fi
+  fi
   echo
 fi
 

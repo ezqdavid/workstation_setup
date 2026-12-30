@@ -58,8 +58,9 @@ workstation_setup/
 │   ├── monitoring.sh            # healthcheck local
 │   ├── tailscale.sh             # Tailscale mesh VPN
 │   ├── antigravity.sh           # Google Antigravity APT + agy CLI + inotify + settings.json
-│   ├── desktop_gnome.sh         # PlemolJP NF + Unite + Blur My Shell + Just Perfection
-│   └── gaming.sh                # i386 + Mesa/Vulkan + Steam (.deb oficial)
+│   ├── desktop_gnome.sh         # PlemolJP NF + Unite + Blur My Shell + Just Perfection + Ptyxis
+│   ├── gaming.sh                # i386 + Mesa/Vulkan + Steam (.deb oficial)
+│   └── sunshine.sh              # Sunshine host (NVENC/HEVC/AV1) + fix idle/DPMS para lab1
 ├── scripts/
 │   ├── verify_workstation.sh
 │   ├── install-dev-hooks.sh
