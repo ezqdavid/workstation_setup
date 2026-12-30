@@ -1,0 +1,117 @@
+# Registro central de dispositivos del ecosistema personal
+# NOTA: No guardar emails, contraseñas, tokens ni llaves privadas en este archivo.
+version: 1
+target_os: "Ubuntu 26.04 LTS (resolute)"
+
+tailnet:
+  overlay: tailscale
+  magicdns: true
+  isolation_policy: "Dispositivos corporativos restringidos nunca ingresan a la tailnet personal."
+
+devices:
+  - id: lab1
+    status: active
+    role: home-server-ml-workstation
+    profile: lab1
+    os:
+      name: "Ubuntu 26.04.1 LTS"
+      codename: resolute
+      kernel: "7.0.0-56-generic"
+      desktop: "GNOME Shell 50.1"
+    hardware:
+      cpu: "AMD Ryzen 7 5700 (16 threads)"
+      ram: "32 GiB"
+      gpu: "NVIDIA GeForce RTX 4060 Ti 16 GB (driver 580.196.11)"
+      storage: "953.9G NVMe (T-FORCE TM8FFQ001T)"
+    network:
+      tailscale_hostname: ezqdav
+      tailscale_ip: 100.97.238.5
+      lan_ip: 192.168.1.7
+      ssh_user: ezqdav
+      ssh_alias: lab1
+      ssh_tailscale_alias: lab1-ts
+    services:
+      - docker
+      - nvidia-gpu
+      - antigravity
+      - steam
+      - tailscale
+    docker_workloads:
+      - n8n
+      - chromadb
+      - searxng
+      - ntfy
+      - cloudflared
+      - odysseus
+      - omniroute
+
+  - id: dell
+    status: active
+    role: portable-workstation-terminal
+    profile: dell
+    os:
+      name: "Ubuntu 26.04.1 LTS"
+      codename: resolute
+      kernel: "7.0.0-56-generic"
+      desktop: "GNOME Shell 50.1 (Wayland)"
+    hardware:
+      cpu: "Intel Core i3-10110U (4 threads)"
+      ram: "16 GiB"
+      gpu: "Intel UHD Graphics CML GT2 (Vulkan 1.4 / Mesa 26.2)"
+      storage: "465.8G NVMe (WDC WDS500G2B0C) + 447.1G SATA SSD (KINGSTON SA400S37480G)"
+    network:
+      tailscale_hostname: dell
+      tailscale_ip: 100.84.101.76
+      ssh_user: edavid-zq
+      ssh_alias: dell
+    services:
+      - antigravity
+      - agy-cli
+      - gnome-unite-v86
+      - steam
+      - tailscale
+
+  - id: iphone
+    status: active
+    role: mobile-client
+    profile: null
+    os:
+      name: iOS
+    network:
+      tailscale_hostname: iphone171
+      tailscale_ip: 100.65.78.62
+    notes: "Cliente móvil vía Tailscale (SSH / web / Antigravity Remote Control)"
+
+  - id: tablet-lenovo
+    status: pending
+    role: tablet-client
+    profile: null
+    os:
+      name: Android
+    network:
+      tailscale_hostname: null
+      tailscale_ip: null
+    notes: "Pendiente de vincular/confirmar en Tailscale (en tailnet figura sm-j510f / 100.114.215.117)"
+
+  - id: pc-novia
+    status: pending
+    role: home-shared-client
+    profile: null
+    os:
+      name: Windows
+    network:
+      tailscale_hostname: michvic2024
+      tailscale_ip: 100.126.219.1
+    notes: "Pendiente de definir servicios compartidos y ACLs selectivas en Tailscale"
+
+  - id: pc-trabajo
+    status: pending
+    role: corporate-restricted
+    profile: null
+    isolation: strict
+    os:
+      name: "Windows 11"
+    network:
+      tailscale_hostname: null
+      tailscale_ip: null
+    notes: "PC corporativa hiper restringida. Aislamiento estricto: sin Tailscale personal ni llaves SSH personales."

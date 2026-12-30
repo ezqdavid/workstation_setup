@@ -26,3 +26,15 @@ Host github.com-work
   IdentityFile ~/.ssh/id_ed25519_work
   IdentitiesOnly yes
 EOT
+
+grep -qs "^Host lab1$" "$HOME/.ssh/config" || cat >> "$HOME/.ssh/config" <<'EOT'
+
+# --- Home server lab1 (LAN + Tailscale) ---
+Host lab1
+  HostName 192.168.1.7
+  User ezqdav
+
+Host lab1-ts
+  HostName ezqdav
+  User ezqdav
+EOT

@@ -1,6 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PROFILE=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --profile)
+      PROFILE="${2:-}"
+      shift 2
+      ;;
+    --profile=*)
+      PROFILE="${1#*=}"
+      shift
+      ;;
+    *)
+      echo "Usage: ./scripts/verify_workstation.sh [--profile dell|lab1]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ -z "${PROFILE}" ]]; then
+  case "$(hostname)" in
+    dell)   PROFILE="dell" ;;
+    ezqdav) PROFILE="lab1" ;;
+    *)      PROFILE="generic" ;;
+  esac
+fi
+
 GREEN="\033[0;32m"
 YELLOW="\033[1;33m"
 RED="\033[0;31m"
@@ -16,18 +42,37 @@ has() { command -v "$1" >/dev/null 2>&1; }
 
 FAILED=0
 
-info "Workstation verification (Ubuntu 24.04) - $(date)"
+info "Workstation verification (Ubuntu 26.04 LTS | profile=${PROFILE}) - $(date)"
 echo
 
-info "OS / Kernel"
+info "OS / Kernel / Rust core"
 if [[ -f /etc/os-release ]]; then
   # shellcheck disable=SC1091
   . /etc/os-release
   echo "  OS: ${PRETTY_NAME:-unknown}"
+  if [[ "${VERSION_ID:-}" == "26.04" ]]; then
+    ok "Running target Ubuntu 26.04 LTS"
+  else
+    warn "Expected Ubuntu 26.04 LTS, detected ${VERSION_ID:-unknown}"
+  fi
 else
   warn "Could not read /etc/os-release"
 fi
 echo "  Kernel: $(uname -r)"
+if has sudo && sudo --version 2>/dev/null | grep -qi "sudo-rs"; then
+  ok "sudo-rs active: $(sudo --version | head -n 1)"
+fi
+if ls --version 2>/dev/null | grep -qi "uutils"; then
+  ok "uutils coreutils active: $(ls --version | head -n 1)"
+fi
+echo
+
+info "Device registry"
+if [[ -f "devices.yaml" ]]; then
+  ok "devices.yaml present"
+else
+  warn "devices.yaml missing in current directory"
+fi
 echo
 
 info "PATH sanity"
@@ -38,135 +83,116 @@ else
 fi
 echo
 
-info "Shell / tmux / direnv"
-if has tmux; then ok "tmux present"; else fail "tmux missing (run shell module)"; fi
+info "Shell / Rust CLI / direnv"
+if has tmux; then ok "tmux present"; else warn "tmux missing (run shell module)"; fi
+if has rg; then ok "ripgrep (rg) present"; else warn "ripgrep missing"; fi
+if has fd || has fdfind; then ok "fd present"; else warn "fd missing"; fi
+if has bat || has batcat; then ok "bat present"; else warn "bat missing"; fi
 if has direnv; then ok "direnv present"; else warn "direnv missing (base module installs it)"; fi
-if grep -qs 'direnv hook bash' "$HOME/.bashrc" 2>/dev/null; then
-  ok "direnv hook present in ~/.bashrc"
-else
-  warn "direnv hook not found in ~/.bashrc (shell module should add it)"
-fi
 echo
 
 info "Git / SSH"
 if has git; then ok "git present"; else fail "git missing"; fi
 if [[ -f "$HOME/.ssh/config" ]]; then
+  if grep -q "Host lab1" "$HOME/.ssh/config"; then ok "SSH alias lab1 present"; else warn "SSH alias lab1 not found"; fi
   if grep -q "Host github.com-personal" "$HOME/.ssh/config"; then ok "SSH alias github.com-personal present"; else warn "SSH alias github.com-personal not found"; fi
-  if grep -q "Host github.com-work" "$HOME/.ssh/config"; then ok "SSH alias github.com-work present"; else warn "SSH alias github.com-work not found"; fi
 else
   warn "$HOME/.ssh/config missing (git module creates it)"
 fi
 echo
 
-info "Python toolchain"
-if has pyenv; then ok "pyenv present"; else warn "pyenv missing (python module)"; fi
-if has poetry; then ok "poetry present"; else warn "poetry missing (python module uses pipx)"; fi
-if grep -qs 'PYENV_ROOT' "$HOME/.bashrc" 2>/dev/null; then
-  ok "pyenv init present in ~/.bashrc"
+info "Tailscale"
+if has tailscale; then
+  ok "tailscale present: $(tailscale version | head -n 1)"
+  if tailscale status >/dev/null 2>&1; then
+    ok "tailscale connected"
+  else
+    warn "tailscale installed but not connected (run: sudo tailscale up)"
+  fi
 else
-  warn "pyenv init not found in ~/.bashrc"
+  warn "tailscale missing (run tailscale module)"
 fi
-if has pipx; then ok "pipx present"; else warn "pipx not found in PATH (open a new terminal)"; fi
 echo
 
-info "Node toolchain"
+info "Google Antigravity"
+if has antigravity; then ok "antigravity IDE present"; else warn "antigravity IDE missing"; fi
+if has agy; then ok "agy CLI present: $(agy --version 2>/dev/null | head -n 1)"; else warn "agy CLI missing"; fi
+if [[ -f /etc/sysctl.d/99-antigravity-dev.conf ]]; then
+  ok "inotify tuning present (/etc/sysctl.d/99-antigravity-dev.conf)"
+else
+  warn "inotify tuning missing"
+fi
+echo
+
+info "Python / Node toolchains"
+if has pyenv; then ok "pyenv present"; else warn "pyenv missing (python module)"; fi
+if has poetry; then ok "poetry present"; else warn "poetry missing (python module uses pipx)"; fi
 if [[ -d "$HOME/.nvm" ]]; then
   ok "$HOME/.nvm exists"
-  # nvm is not nounset-safe
-  set +u
-  # shellcheck disable=SC1091
-  . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1 || true
-  set -u || true
-
-  if has node; then ok "node present: $(node -v)"; else warn "node not in PATH (open a new terminal; ensure nvm is sourced)"; fi
-  if has npm; then ok "npm present"; else warn "npm missing"; fi
 else
   warn "$HOME/.nvm missing (node module)"
 fi
 echo
 
-info "Docker / Compose"
-if has docker; then
-  ok "docker present: $(docker --version | sed 's/,.*//')"
-  if docker ps >/dev/null 2>&1; then
-    ok "docker daemon reachable (no sudo)"
+if [[ "${PROFILE}" == "lab1" ]]; then
+  info "Docker / NVIDIA GPU (lab1)"
+  if has docker; then
+    ok "docker present: $(docker --version | sed 's/,.*//')"
+    if docker ps >/dev/null 2>&1; then ok "docker reachable without sudo"; else warn "docker requires sudo or re-login"; fi
   else
-    warn "docker daemon not reachable without sudo (log out/in or add user to docker group)"
+    fail "docker missing on lab1"
   fi
-else
-  warn "docker not installed"
-fi
-
-if has docker && docker compose version >/dev/null 2>&1; then
-  ok "docker compose plugin present"
-else
-  warn "docker compose plugin missing"
-fi
-echo
-
-info "GPU (NVIDIA)"
-if has nvidia-smi; then
-  ok "nvidia-smi present"
-  echo "  GPU: $(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader | head -n 1)"
-else
-  warn "nvidia-smi missing (GPU driver not installed or not loaded; reboot after gpu module)"
-fi
-
-if has docker; then
-  if docker info 2>/dev/null | grep -qi "Runtimes:.*nvidia"; then
-    ok "Docker NVIDIA runtime detected"
-  else
-    warn "Docker NVIDIA runtime not detected (nvidia-container-toolkit may not be configured)"
-  fi
-
   if has nvidia-smi; then
-    if docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi >/dev/null 2>&1; then
-      ok "Docker GPU test succeeded"
-    else
-      warn "Docker GPU test failed (try reboot; verify nvidia-container-toolkit + docker restart)"
-    fi
+    ok "nvidia-smi present: $(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader | head -n 1)"
+  else
+    fail "nvidia-smi missing on lab1"
   fi
+  echo
+fi
+
+if [[ "${PROFILE}" == "dell" ]]; then
+  info "Desktop GNOME 50 / Font / Vulkan (dell)"
+  if fc-list : family | grep -Fqx "PlemolJP Console NF"; then
+    ok "PlemolJP Console NF font installed"
+  else
+    warn "PlemolJP Console NF font missing"
+  fi
+  if has gnome-extensions; then
+    for ext in unite@hardpixel.eu blur-my-shell@aunetx just-perfection-desktop@just-perfection tiling-assistant@ubuntu.com; do
+      if gnome-extensions info "${ext}" 2>/dev/null | grep -q "State: ACTIVE"; then
+        ok "Extension ACTIVE: ${ext}"
+      else
+        warn "Extension not ACTIVE: ${ext}"
+      fi
+    done
+  fi
+  if has vulkaninfo && vulkaninfo --summary 2>/dev/null | grep -qi "intel"; then
+    ok "Intel Vulkan driver detected"
+  else
+    warn "Intel Vulkan driver not detected"
+  fi
+  echo
+fi
+
+info "Gaming (Steam)"
+if dpkg-query -W -f='${Status}' steam-launcher 2>/dev/null | grep -q "install ok installed"; then
+  ok "steam-launcher (.deb) installed"
+else
+  warn "steam-launcher not installed"
 fi
 echo
 
-info "Secrets tooling (sops/age/gitleaks)"
+info "Secrets / Hardening"
 if has age; then ok "age present"; else warn "age missing"; fi
-if has sops; then ok "sops present: $(sops --version 2>/dev/null | head -n 1)"; else warn "sops missing (secrets module installs it)"; fi
-if has gitleaks; then ok "gitleaks present: $(gitleaks version 2>/dev/null | head -n 1)"; else warn "gitleaks missing"; fi
-
-if [[ -f "$HOME/.config/sops/age/keys.txt" ]]; then
-  ok "age key exists at ~/.config/sops/age/keys.txt"
-else
-  warn "age key missing (~/.config/sops/age/keys.txt). Run secrets module."
-fi
-
-if grep -qs 'SOPS_AGE_KEY_FILE' "$HOME/.bashrc" 2>/dev/null; then
-  ok "SOPS_AGE_KEY_FILE exported in ~/.bashrc"
-else
-  warn "SOPS_AGE_KEY_FILE export not found in ~/.bashrc"
-fi
-echo
-
-info "Repo hooks / lint scaffolding"
-if [[ -f ".pre-commit-config.yaml" ]]; then ok ".pre-commit-config.yaml present"; else warn ".pre-commit-config.yaml missing"; fi
-if [[ -d ".github/workflows" ]]; then ok "GitHub Actions workflows present"; else warn ".github/workflows missing"; fi
-if [[ -f "scripts/install-dev-hooks.sh" ]]; then ok "scripts/install-dev-hooks.sh present"; else warn "scripts/install-dev-hooks.sh missing"; fi
-echo
-
-info "Hardening"
+if has sops; then ok "sops present"; else warn "sops missing"; fi
+if has gitleaks; then ok "gitleaks present"; else warn "gitleaks missing"; fi
 if has ufw; then ok "ufw present"; else warn "ufw missing"; fi
-if systemctl is-enabled fail2ban >/dev/null 2>&1; then ok "fail2ban enabled"; else warn "fail2ban not enabled"; fi
 echo
 
 info "Summary"
 if [[ "${FAILED}" -eq 0 ]]; then
-  ok "All critical checks passed (warnings may remain)."
+  ok "All critical checks passed for profile '${PROFILE}' (warnings may remain)."
 else
-  fail "Some critical checks failed. Review warnings above and rerun after fixes."
+  fail "Some critical checks failed for profile '${PROFILE}'."
 fi
-
-echo
-info "Recommended next action"
-echo "Open a NEW terminal to ensure PATH/Bash init changes are loaded:"
-echo "  exec \$SHELL -l"
-echo
+exit "${FAILED}"

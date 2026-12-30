@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if ! lspci | grep -qi nvidia; then
+  echo "No NVIDIA GPU detected; skipping NVIDIA driver setup."
+  exit 0
+fi
+
 sudo apt-get update -y
 sudo apt-get install -y --no-install-recommends ubuntu-drivers-common ca-certificates curl gnupg
 

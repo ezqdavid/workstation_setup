@@ -1,249 +1,82 @@
-# Workstation Bootstrap
+# Workstation Setup (Ubuntu 26.04 LTS + Multi-Device)
 
-This repository provides a **fully reproducible, Ubuntu 24.04–ready development workstation** and a set of **project scaffolding tools** designed for professional, multi‑stack development (Python, Data, Node/Next.js) with strong security and quality gates.
+Repositorio modular e idempotente para provisionar y mantener tu ecosistema de máquinas en **Ubuntu 26.04 LTS (`resolute`)**, con registro central de dispositivos ([devices.yaml](devices.yaml)), perfiles por equipo (`profiles/`) y herramientas de scaffolding y seguridad.
 
-It is designed to support:
-- Fast disaster recovery (new machine → productive in < 1h)
-- Strict reproducibility (PEP‑668 safe, no system‑pip pollution)
-- GPU‑accelerated ML workloads
-- Secure secrets handling (SOPS + age)
-- Enforced repo standards (pre‑commit, gitleaks, Conventional Commits)
+- **Objetivo de SO:** Ubuntu 26.04 LTS (`resolute`) con `sudo-rs`, `uutils coreutils` y GNOME 50 (Wayland).
+- **Ecosistema documentado:** ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
----
+## Perfiles disponibles
 
-## Repository Structure
+| Perfil | Equipo | Enfoque |
+| --- | --- | --- |
+| `lab1` | PC Razer / Home Server (`ezqdav`, Ryzen 7 5700, 32 GiB, RTX 4060 Ti 16 GB) | Docker, NVIDIA GPU, ML, Tailscale, backups, hardening, Antigravity |
+| `dell` | Dell Latitude 3410 (`dell`, i3-10110U, 16 GiB, Intel UHD) | GNOME 50 + Unite (estilo macOS), PlemolJP Console NF, Antigravity, Tailscale, Steam |
 
+## Uso rápido
+
+```bash
+# Notebook Dell
+./bootstrap.sh --profile dell
+
+# Home Server lab1
+./bootstrap.sh --profile lab1
+
+# Override puntual de cualquier módulo
+INSTALL_DOCKER=1 ./bootstrap.sh --profile dell
 ```
-workstation-bootstrap/
-├── bootstrap.sh              # Main workstation installer
-├── modules/                  # Modular installers (idempotent)
-│   ├── base.sh
-│   ├── shell.sh
-│   ├── git.sh
-│   ├── python.sh
-│   ├── node.sh
-│   ├── docker.sh
-│   ├── gpu.sh
-│   ├── secrets.sh
-│   ├── hardening.sh
-│   ├── backup.sh
-│   └── monitoring.sh
+
+## Verificación
+
+```bash
+./scripts/verify_workstation.sh --profile dell
+./scripts/verify_workstation.sh --profile lab1
+```
+
+## Estructura principal
+
+```text
+workstation_setup/
+├── bootstrap.sh                 # Orquestador con soporte --profile
+├── devices.yaml                 # Registro central de dispositivos (sin secretos)
+├── profiles/
+│   ├── dell.env
+│   └── lab1.env
+├── docs/
+│   └── ARCHITECTURE.md          # Topología Tailscale y política de aislamiento
+├── modules/
+│   ├── base.sh                  # Herramientas base + CLI en Rust (rg, fd, bat)
+│   ├── shell.sh                 # tmux + direnv
+│   ├── git.sh                   # Git + SSH aliases (GitHub + lab1/lab1-ts)
+│   ├── dotfiles.sh              # chezmoi
+│   ├── python.sh                # pyenv + pipx + poetry (PEP-668)
+│   ├── node.sh                  # nvm + Node LTS
+│   ├── docker.sh                # Docker Engine + Compose
+│   ├── gpu.sh                   # NVIDIA + Container Toolkit (con guarda de hardware)
+│   ├── secrets.sh               # sops + age + gitleaks
+│   ├── hardening.sh             # ufw + fail2ban + unattended-upgrades
+│   ├── backup.sh                # restic scaffold
+│   ├── monitoring.sh            # healthcheck local
+│   ├── tailscale.sh             # Tailscale mesh VPN
+│   ├── antigravity.sh           # Google Antigravity APT + agy CLI + inotify + settings.json
+│   ├── desktop_gnome.sh         # PlemolJP NF + Unite + Blur My Shell + Just Perfection
+│   └── gaming.sh                # i386 + Mesa/Vulkan + Steam (.deb oficial)
 ├── scripts/
-│   ├── verify_workstation.sh # Full environment validation
-│   ├── install-dev-hooks.sh  # Husky + commitlint + gitleaks
-│   ├── new_project.sh        # Project scaffolder
-│   └── disaster_recover.sh   # One-command recovery installer
-├── templates/                # Reference templates
-├── .github/workflows/        # CI gates
-├── .pre-commit-config.yaml
-├── .sops.yaml
-└── README.md
+│   ├── verify_workstation.sh
+│   ├── install-dev-hooks.sh
+│   ├── new_project.sh
+│   └── disaster_recover.sh
+├── skills/
+│   └── workstation-context/     # Skill para que cada IA identifique el equipo y mantenga integridad
+├── templates/
+└── tools/wscli/
 ```
 
----
+## Skill de contexto para IA (`workstation-context`)
 
-## 1. Bootstrapping a New Machine
+El módulo `modules/antigravity.sh` enlaza automáticamente `skills/workstation-context` en `~/.agents/skills/workstation-context`. Así cualquier IA que opere en `dell` o `lab1` identifica en qué máquina está, qué recursos tiene y respeta la integridad de `devices.yaml` y la política de aislamiento de `pc-trabajo`.
 
-### Prerequisites
-- Ubuntu 24.04 (desktop)
-- Internet access
-- sudo privileges
-
-### Full install
-
+## Quality Gates
 ```bash
-cd ~/dev/repos/workstation-bootstrap
-./bootstrap.sh
+bash -n bootstrap.sh modules/*.sh scripts/*.sh
+shellcheck bootstrap.sh modules/*.sh scripts/verify_workstation.sh
 ```
-
-The script is **modular and idempotent**. Each module can be toggled via env vars:
-
-```bash
-INSTALL_GPU=0 INSTALL_BACKUP=0 ./bootstrap.sh
-```
-
-### What gets installed
-
-- **Base**: build tools, CLI utilities, neovim, direnv
-- **Shell**: tmux, bash hooks
-- **Git**: multi‑identity SSH config
-- **Python**: pyenv + pipx + poetry (PEP‑668 compliant)
-- **Node**: nvm + LTS + semantic‑release tooling
-- **Docker**: Docker + Compose
-- **GPU**: NVIDIA drivers + Docker GPU runtime
-- **Secrets**: sops + age + gitleaks
-- **Hardening**: ufw, fail2ban, unattended upgrades
-- **Backup**: restic scaffold
-- **Monitoring**: local healthcheck script
-
-Reboot is recommended after GPU + Docker installation.
-
----
-
-## 2. Verifying the Installation
-
-Run at any time:
-
-```bash
-./scripts/verify_workstation.sh
-```
-
-This checks:
-- PATH correctness
-- pyenv / poetry / pipx
-- nvm / node / npm
-- Docker access and GPU runtime
-- Secrets tooling
-- Hardening services
-- Repo scaffolding integrity
-
-Warnings are non‑blocking; failures indicate required fixes.
-
----
-
-## 3. Repo‑Level Quality Gates
-
-### Install development hooks
-
-```bash
-./scripts/install-dev-hooks.sh
-pre-commit install
-```
-
-### What is enforced
-- **Conventional Commits** (commitlint)
-- **Secrets protection** (gitleaks)
-- **Code hygiene** (pre‑commit hooks)
-
-Husky is configured so **npm test is NOT required** unless explicitly added by a project.
-
----
-
-## 4. Creating New Projects (Core Feature)
-
-The repository includes a **single, opinionated scaffolder**.
-
-### Usage
-
-```bash
-./scripts/new_project.sh <type> <name> [options]
-```
-
-### Supported project types
-
-| Type   | Description |
-|------|------------|
-| python | Poetry + src layout + ruff/black/pytest + Jupyter |
-| next   | Next.js app + semantic‑release stub |
-| data   | Python + dbt + optional devstack |
-
-### Common options
-
-| Flag | Effect |
-|-----|-------|
-| `--init-git` | Initializes git repo and first commit |
-| `--with devcontainer` | Adds per‑project DevContainer |
-| `--with devstack` | Adds Postgres/Mongo/ClickHouse |
-| `--with dbt` | Adds dbt stub |
-
-### Examples
-
-```bash
-# Python ML project
-./scripts/new_project.sh python ml-service --init-git --with devcontainer
-
-# Next.js dashboard
-./scripts/new_project.sh next web-ui --init-git --with devcontainer
-
-# Analytics lab
-./scripts/new_project.sh data analytics-lab --init-git
-```
-
----
-
-## 5. Per‑Project DevContainers
-
-When `--with devcontainer` is used:
-
-- `.devcontainer/devcontainer.json` is generated
-- Python + Node are preinstalled
-- pre‑commit auto‑installs on container create
-
-This allows:
-- zero‑setup onboarding
-- consistent CI ↔ local parity
-
----
-
-## 6. Secrets Management (SOPS)
-
-### Principles
-- `.env` files are **never committed**
-- `.env.enc` files are encrypted with **age**
-
-### Encrypt
-
-```bash
-sops --encrypt --output .env.enc .env
-```
-
-### Decrypt
-
-```bash
-sops --decrypt --output .env .env.enc
-```
-
-Age keys are stored locally at:
-
-```
-~/.config/sops/age/keys.txt
-```
-
----
-
-## 7. Disaster Recovery (One‑Command Rebuild)
-
-If your machine is wiped or replaced:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/<OWNER>/<REPO>/main/scripts/disaster_recover.sh | \
-  BOOTSTRAP_REPO_SSH="git@github.com-work:<OWNER>/<REPO>.git" bash
-```
-
-This will:
-1. Install git + curl
-2. Clone this repo
-3. Run `bootstrap.sh`
-
-From zero to productive workstation in one command.
-
----
-
-## 8. Recommended Workflow
-
-- Use **this repo only for workstation concerns**
-- Use `new_project.sh` for all new codebases
-- Keep project‑specific logic inside each project
-- Re‑run `verify_workstation.sh` after OS updates
-- Commit changes to this repo whenever you improve your standards
-
----
-
-## 9. Philosophy & Design Constraints
-
-- No system Python pollution (PEP‑668)
-- User‑scoped tooling via pipx / nvm
-- GPU is optional but first‑class
-- Everything must be scriptable
-- Everything must be reproducible
-
----
-
-## 10. Next Extensions (Optional)
-
-- Project‑specific CI templates
-- Terraform / Cloud tooling modules
-- Internal package registries
-- Team‑wide bootstrap variants
-
-This repository is intended to evolve alongside your engineering maturity.
