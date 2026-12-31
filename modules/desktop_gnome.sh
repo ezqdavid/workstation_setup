@@ -130,4 +130,35 @@ val = "[" + ", ".join(f"'{e}'" for e in current) + "]"
 subprocess.check_call(["gsettings", "set", "org.gnome.shell", "enabled-extensions", val])
 PY
 
+
+# --- 4) System-wide Wayland & Intel VA-API defaults ---
+mkdir -p "${HOME}/.config/environment.d"
+cat << 'ENVEOF' > "${HOME}/.config/environment.d/90-wayland-intel-gpu.conf"
+# Force Electron apps (VS Code, Discord, Antigravity, etc.) to use native Wayland
+ELECTRON_OZONE_PLATFORM_HINT=auto
+
+# Force Intel Gen8+ VA-API hardware video driver (iHD) over legacy i965
+LIBVA_DRIVER_NAME=iHD
+
+# Ensure Firefox/Gecko apps run native Wayland
+MOZ_ENABLE_WAYLAND=1
+ENVEOF
+
+# --- 5) Brave Origin local .desktop overrides (Wayland + Intel VA-API, no Vulkan) ---
+BRAVE_FLAGS="--ozone-platform-hint=auto --enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL --disable-features=Vulkan --ignore-gpu-blocklist"
+mkdir -p "${HOME}/.local/share/applications"
+for src in /usr/share/applications/brave-origin.desktop /usr/share/applications/com.brave.Origin.desktop; do
+  if [[ -f "${src}" ]]; then
+    dst="${HOME}/.local/share/applications/$(basename "${src}")"
+    cp "${src}" "${dst}"
+    sed -i -E "s|^(Exec=[^ ]+)|\1 ${BRAVE_FLAGS}|g" "${dst}"
+  fi
+done
+update-desktop-database "${HOME}/.local/share/applications" 2>/dev/null || true
+
+# --- 6) Thermal stability: default to balanced power profile ---
+if command -v powerprofilesctl >/dev/null 2>&1; then
+  powerprofilesctl set balanced || true
+fi
+
 echo "GNOME desktop module complete (log out/in if extensions were newly installed)."

@@ -184,6 +184,34 @@ if [[ "${PROFILE}" == "dell" ]]; then
       fi
     done
   fi
+  if has powerprofilesctl; then
+    PWR_PROFILE="$(powerprofilesctl get 2>/dev/null || echo 'unknown')"
+    if [[ "${PWR_PROFILE}" == "balanced" ]]; then
+      ok "Power profile: balanced"
+    else
+      warn "Power profile is '${PWR_PROFILE}' (recommend: balanced)"
+    fi
+  fi
+  if [[ -f "$HOME/.config/environment.d/90-wayland-intel-gpu.conf" ]]; then
+    ok "Wayland/Intel VA-API environment.d config present"
+  else
+    warn "Missing ~/.config/environment.d/90-wayland-intel-gpu.conf"
+  fi
+  if [[ "${LIBVA_DRIVER_NAME:-}" == "iHD" && "${ELECTRON_OZONE_PLATFORM_HINT:-}" == "auto" ]]; then
+    ok "Session env active (LIBVA_DRIVER_NAME=iHD, ELECTRON_OZONE_PLATFORM_HINT=auto)"
+  else
+    warn "Session env not loaded yet (re-login required)"
+  fi
+  if grep -q "AcceleratedVideoDecodeLinuxGL" "$HOME/.local/share/applications/brave-origin.desktop" 2>/dev/null; then
+    ok "Brave Origin local .desktop VA-API override present"
+  else
+    warn "Brave Origin local .desktop override missing"
+  fi
+  if mountpoint -q /media/ezqdavid-zq && [[ -L "$HOME/storage" ]]; then
+    ok "Secondary storage mounted (/media/ezqdavid-zq -> ~/storage)"
+  else
+    warn "Secondary storage not mounted or ~/storage symlink missing"
+  fi
   if has vulkaninfo && vulkaninfo --summary 2>/dev/null | grep -qi "intel"; then
     ok "Intel Vulkan driver detected"
   else
