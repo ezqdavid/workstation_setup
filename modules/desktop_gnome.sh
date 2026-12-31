@@ -161,4 +161,28 @@ if command -v powerprofilesctl >/dev/null 2>&1; then
   powerprofilesctl set balanced || true
 fi
 
+
+# --- 7) Lean home directory structure, XDG user-dirs & Nautilus bookmarks ---
+mkdir -p "${HOME}/inbox" "${HOME}/projects" "${HOME}/docs" "${HOME}/media"
+
+cat << 'XDGEOF' > "${HOME}/.config/user-dirs.dirs"
+XDG_DESKTOP_DIR="$HOME"
+XDG_DOWNLOAD_DIR="$HOME/inbox"
+XDG_TEMPLATES_DIR="$HOME"
+XDG_PUBLICSHARE_DIR="$HOME"
+XDG_DOCUMENTS_DIR="$HOME/docs"
+XDG_MUSIC_DIR="$HOME/media"
+XDG_PICTURES_DIR="$HOME/media"
+XDG_VIDEOS_DIR="$HOME/media"
+XDGEOF
+
+mkdir -p "${HOME}/.config/gtk-3.0"
+cat << BOOKMARKS > "${HOME}/.config/gtk-3.0/bookmarks"
+file://${HOME}/inbox Inbox
+file://${HOME}/projects Projects
+file://${HOME}/docs Docs
+file://${HOME}/media Media
+file://${HOME}/storage Storage
+BOOKMARKS
+
 echo "GNOME desktop module complete (log out/in if extensions were newly installed)."
