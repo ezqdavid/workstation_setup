@@ -32,17 +32,46 @@ INSTALL_DOCKER=1 ./bootstrap.sh --profile dell
 ./scripts/verify_workstation.sh --profile lab1
 ```
 
+## Modo de trabajo e inventario
+
+`HOY.md` es una hoja de enfoque diaria: un resultado, una siguiente acción y
+bloques cortos de trabajo. Mantén el objetivo concreto y evita instalar o
+reconfigurar herramientas durante el bloque de concentración.
+
+Genera un inventario local de paquetes, procesos, servicios y herramientas de
+trabajo con:
+
+```bash
+./scripts/workday_inventory.sh
+```
+
+El reporte se guarda por defecto en
+`~/.local/state/workstation-setup/inventory/`. El script no instala ni detiene
+nada; no incluye argumentos de línea de comandos de los procesos. Para elegir
+otra ruta, usa `--output <archivo>`.
+
+## Recomendación de uso
+
+Deja la Dell como terminal liviana para planificar, escribir y estudiar; deriva
+Docker, GPU/ML, compilaciones y trabajos largos a `lab1`. Conéctate con
+`ssh lab1` en la LAN o `ssh lab1-ts` por Tailscale. Usa tmux para que los
+procesos remotos sobrevivan a desconexiones, y Sunshine/Moonlight solo si
+necesitas una aplicación gráfica remota. El flujo paso a paso está en
+[docs/WORKFLOW.md](docs/WORKFLOW.md).
+
 ## Estructura principal
 
 ```text
 workstation_setup/
 ├── bootstrap.sh                 # Orquestador con soporte --profile
+├── HOY.md                       # Enfoque diario para producto y estudio
 ├── devices.yaml                 # Registro central de dispositivos (sin secretos)
 ├── profiles/
 │   ├── dell.env
 │   └── lab1.env
 ├── docs/
-│   └── ARCHITECTURE.md          # Topología Tailscale y política de aislamiento
+│   ├── ARCHITECTURE.md          # Topología Tailscale y política de aislamiento
+│   └── WORKFLOW.md              # Flujo diario Dell -> lab1
 ├── modules/
 │   ├── base.sh                  # Herramientas base + CLI en Rust (rg, fd, bat)
 │   ├── shell.sh                 # tmux + direnv
@@ -62,6 +91,7 @@ workstation_setup/
 │   ├── gaming.sh                # i386 + Mesa/Vulkan + Steam (.deb oficial)
 │   └── sunshine.sh              # Sunshine host (NVENC/HEVC/AV1) + fix idle/DPMS para lab1
 ├── scripts/
+│   ├── workday_inventory.sh
 │   ├── verify_workstation.sh
 │   ├── install-dev-hooks.sh
 │   ├── new_project.sh
